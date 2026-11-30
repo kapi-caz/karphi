@@ -1,5 +1,6 @@
 'use client'
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 export interface Slide {
     src: string;
@@ -7,10 +8,15 @@ export interface Slide {
     caption: string;
 }
 
-/** Image slider: arrow buttons, dots, ←/→ keys and swiping on touch screens. */
+/**
+ * Image slider: arrow buttons, dots, ←/→ keys and swiping on touch screens.
+ * Clicking or tapping a picture shows it full size over the whole screen.
+ */
 export default function Carousel({ slides }: { slides: Slide[] }) {
     const [index, setIndex] = useState(0);
+    const [zoomed, setZoomed] = useState(false);
     const swipe = useRef<number | null>(null);
+    const figure = useRef<HTMLElement>(null);
     if (!slides.length) return null;
 
     const count = slides.length;
@@ -21,12 +27,15 @@ export default function Carousel({ slides }: { slides: Slide[] }) {
 
     return (
         <figure
+            ref={figure}
             className="page-carousel"
             role="group"
             aria-roledescription="Karussell"
             aria-label={`Bild ${index + 1} von ${count}`}
             tabIndex={0}
             onKeyDown={(e) => {
+                if (zoomed) return; // the full-size view handles its own keys
+                if (e.key === 'Enter') setZoomed(true);
                 if (e.key === 'ArrowLeft') step(-1);
                 if (e.key === 'ArrowRight') step(1);
             }}
@@ -39,13 +48,15 @@ export default function Carousel({ slides }: { slides: Slide[] }) {
                     const dx = e.clientX - swipe.current;
                     swipe.current = null;
                     if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1);
+                    // A tap on the picture itself (not a swipe, not an arrow) opens the full-size view.
+                    else if (Math.abs(dx) < 8 && e.target instanceof HTMLImageElement) setZoomed(true);
                 }}
                 onPointerCancel={() => { swipe.current = null; }}
             >
                 <div className="page-carousel-track" style={{ transform: `translateX(-${index * 100}%)` }}>
                     {slides.map((s, i) => (
                         // eslint-disable-next-line @next/next/no-img-element -- static export
-                        <img key={i} src={s.src} alt={s.alt} draggable={false} aria-hidden={i !== index} />
+                        <img key={i} src={s.src} alt={s.alt} title="Klicken zum Vergrößern" draggable={false} aria-hidden={i !== index} />
                     ))}
                 </div>
                 {count > 1 && (
@@ -71,6 +82,70 @@ export default function Carousel({ slides }: { slides: Slide[] }) {
                     </span>
                 )}
             </figcaption>
+            {zoomed && (
+                <Lightbox
+                    slide={slide}
+                    label={`Bild ${index + 1} von ${count}`}
+                    onStep={count > 1 ? step : undefined}
+                    onClose={() => {
+                        setZoomed(false);
+                        figure.current?.focus();
+                    }}
+                />
+            )}
         </figure>
+    );
+}
+
+/** Full-size view of one picture, on top of everything (rendered into <body>). */
+export function Lightbox({ slide, label, onStep, onClose }: {
+    slide: Slide;
+    label: string;
+    onStep?: (d: number) => void;
+    onClose: () => void;
+}) {
+    const closeButton = useRef<HTMLButtonElement>(null);
+    const swipe = useRef<number | null>(null);
+
+    useEffect(() => {
+        closeButton.current?.focus();
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') onClose();
+            if (e.key === 'ArrowLeft') onStep?.(-1);
+            if (e.key === 'ArrowRight') onStep?.(1);
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [onClose, onStep]);
+
+    return createPortal(
+        <div
+            className="page-lightbox"
+            role="dialog"
+            aria-modal="true"
+            aria-label={label}
+            onPointerDown={(e) => { swipe.current = e.clientX; }}
+            onPointerUp={(e) => {
+                if (swipe.current === null) return;
+                const dx = e.clientX - swipe.current;
+                swipe.current = null;
+                if (onStep && Math.abs(dx) > 40) onStep(dx < 0 ? 1 : -1);
+                // A tap anywhere except the buttons closes the view.
+                else if (Math.abs(dx) < 8 && !(e.target as HTMLElement).closest('button')) onClose();
+            }}
+            onPointerCancel={() => { swipe.current = null; }}
+        >
+            {/* eslint-disable-next-line @next/next/no-img-element -- static export */}
+            <img src={slide.src} alt={slide.alt} draggable={false} />
+            {slide.caption && <p className="page-lightbox-caption">{slide.caption}</p>}
+            <button ref={closeButton} className="page-lightbox-close" aria-label="Schließen" onClick={onClose}>✕</button>
+            {onStep && (
+                <>
+                    <button className="page-carousel-arrow is-prev" aria-label="Vorheriges Bild" onClick={() => onStep(-1)}>‹</button>
+                    <button className="page-carousel-arrow is-next" aria-label="Nächstes Bild" onClick={() => onStep(1)}>›</button>
+                </>
+            )}
+        </div>,
+        document.body,
     );
 }

@@ -4,6 +4,7 @@ import remarkDirective from 'remark-directive';
 import { visit } from 'unist-util-visit';
 import { asset } from '../lib/asset';
 import Carousel, { type Slide } from './Carousel';
+import ZoomImage from './ZoomImage';
 
 // Renders a browser page (an .htm file) from its frontmatter + Markdown body.
 // Used on the server at build time only; the carousel is the one interactive (client) part.
@@ -66,11 +67,7 @@ const components = {
         return onlyImages ? <>{children as React.ReactNode}</> : <p>{children as React.ReactNode}</p>;
     },
     img: ({ src, alt, title }: Props) => (
-        <figure className="page-figure">
-            {/* eslint-disable-next-line @next/next/no-img-element -- static export */}
-            <img src={asset(String(src ?? ''))} alt={String(alt ?? '')} loading="lazy" />
-            {title ? <figcaption>{String(title)}</figcaption> : null}
-        </figure>
+        <ZoomImage src={asset(String(src ?? ''))} alt={String(alt ?? '')} caption={String(title ?? '')} />
     ),
     a: ({ href, children }: Props) => (
         <a href={String(href ?? '')} target="_blank" rel="noopener noreferrer">{children as React.ReactNode}</a>

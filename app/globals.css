@@ -577,6 +577,45 @@ body {
 .page-carousel-dots button { width: 9px; height: 9px; border-radius: 50%; background: color-mix(in srgb, var(--os-text) 30%, transparent); }
 .page-carousel-dots button.is-active { background: var(--os-prompt); }
 @media (prefers-reduced-motion: reduce) { .page-carousel-track { transition: none; } }
+.page-carousel-track img, .page-figure img.is-zoomable { cursor: zoom-in; }
+.page-figure img.is-zoomable:focus-visible { outline: 2px solid var(--os-prompt); outline-offset: 2px; }
+
+/* full-size picture view, opened from a carousel */
+.page-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 48px 56px;
+  background: rgba(0, 0, 0, .94);
+  cursor: zoom-out;
+  touch-action: pan-y;
+  animation: page-lightbox-in 150ms ease-out;
+}
+.page-lightbox img { max-width: 100%; max-height: calc(100% - 32px); object-fit: contain; user-select: none; -webkit-user-select: none; }
+.page-lightbox-caption { margin: 0; max-width: 70ch; color: #eee; font-size: 13px; text-align: center; }
+.page-lightbox .page-carousel-arrow { width: 40px; height: 40px; font-size: 28px; cursor: pointer; }
+.page-lightbox-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  background: #c8442c;
+  color: #fff;
+  font-size: 16px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.5);
+  cursor: pointer;
+}
+.page-lightbox-close:hover { filter: brightness(1.15); }
+@media (max-width: 640px) { .page-lightbox { padding: 48px 8px; } .page-lightbox .page-carousel-arrow { top: auto; bottom: 12px; translate: none; } }
+@keyframes page-lightbox-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .page-lightbox { animation: none; } }
 
 /* footer with link-outs */
 .page-footer {
