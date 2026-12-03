@@ -3,7 +3,7 @@
 // (see app/lib/content.tsx). `.txt` files open in Notepad (plain text),
 // `.htm` files open in the browser window as a styled page with pictures.
 
-export type IconKind = 'text' | 'contact' | 'display' | 'admin' | 'readme' | 'folder' | 'web';
+export type IconKind = 'text' | 'contact' | 'display' | 'admin' | 'readme' | 'folder' | 'web' | 'globe';
 
 export type AppKind = 'notepad' | 'display' | 'error' | 'explorer' | 'browser';
 
@@ -83,7 +83,7 @@ export const Files: DesktopFile[] = [
   {
     id: 'project-fitti',
     name: 'Fitti.htm',
-    icon: 'text',
+    icon: 'web',
     app: 'browser',
     width: 720,
     height: 520,
@@ -129,10 +129,35 @@ export const DesktopFiles = Files.filter((f) => !f.parent);
 
 export const childrenOf = (folderId: string) => Files.filter((f) => f.parent === folderId);
 
-export const FileById: Record<string, DesktopFile> = Object.fromEntries(Files.map((f) => [f.id, f]));
+/** Programs listed under "Apps" in the start menu; they open empty, without a file. */
+export const StartApps: DesktopFile[] = [
+  {
+    id: 'app-notepad',
+    name: 'Notepad',
+    icon: 'text',
+    app: 'notepad',
+  },
+  {
+    id: 'app-browser',
+    name: 'Browser',
+    icon: 'globe',
+    app: 'browser',
+    width: 720,
+    height: 520,
+  },
+];
+
+export const FileById: Record<string, DesktopFile> = Object.fromEntries([...Files, ...StartApps].map((f) => [f.id, f]));
+
+/** Files Notepad can open via "Datei": the .txt files. */
+export const TextFiles = Files.filter((f) => f.app === 'notepad' && f.name.endsWith('.txt'));
+
+/** Pages the browser can open via "Datei": the .htm files. */
+export const WebPages = Files.filter((f) => f.app === 'browser' && f.name.endsWith('.htm'));
 
 /** Windows-style path of a file, e.g. C:\Benutzer\Kapilan\Desktop\Projekte\Fitti.txt */
 export function pathOf(file: DesktopFile): string {
+  if (StartApps.includes(file)) return file.app === 'browser' ? 'about:blank' : file.name;
   const parts = [file.name];
   for (let p = file.parent; p; p = FileById[p]?.parent) parts.unshift(FileById[p]?.name ?? p);
   return ['C:', 'Benutzer', 'Kapilan', 'Desktop', ...parts].join('\\');

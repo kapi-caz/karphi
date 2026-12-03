@@ -12,6 +12,8 @@ export interface WinState {
     z: number;
     minimized: boolean;
     maximized: boolean;
+    /** Id of the file shown in a Notepad/Browser window, when picked via "Datei" (defaults to `id`). */
+    doc?: string;
 }
 
 interface Props {

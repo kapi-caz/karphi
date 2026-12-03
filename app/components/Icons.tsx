@@ -64,6 +64,14 @@ export function FileIcon({ kind, image, glow, size = 40 }: {
                     <path d="M14.5 29h20M24.5 19c-4 5.5-4 14.5 0 20M24.5 19c4 5.5 4 14.5 0 20M16.5 23.5h16M16.5 34.5h16" fill="none" stroke="#fff" strokeWidth="1.1" opacity=".85" />
                 </svg>
             );
+        case 'globe':
+            return (
+                <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden>
+                    <circle cx="24" cy="24" r="19" fill="var(--os-border)" stroke="#fff" strokeWidth="1.5" />
+                    <path d="M5 24h38M24 5c-6.5 5-6.5 33 0 38M24 5c6.5 5 6.5 33 0 38M8 15h32M8 33h32" fill="none" stroke="#fff" strokeWidth="1.5" opacity=".85" />
+                    <circle cx="24" cy="24" r="19" fill="none" stroke="#3a3a3a" strokeWidth="1" opacity=".5" />
+                </svg>
+            );
         case 'admin':
             return (
                 <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden>

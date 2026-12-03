@@ -169,6 +169,38 @@ body {
 .xp-menubar span { padding: 1px 6px; }
 .xp-menubar span:hover { background: var(--os-border); color: #fff; }
 
+/* "Datei" dropdown in Notepad and the browser */
+.xp-menu { position: relative; }
+.xp-menu-title { padding: 1px 6px; font: inherit; color: inherit; background: none; border: 0; cursor: default; }
+.xp-menu-title:hover, .xp-menu-title.is-open { background: var(--os-border); color: #fff; }
+.xp-menu-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 20;
+  min-width: 200px;
+  margin: 0;
+  padding: 2px;
+  list-style: none;
+  background: var(--os-surface-hi);
+  border: 1px solid var(--os-border);
+  box-shadow: 2px 2px 6px rgba(0,0,0,.4);
+}
+.xp-menu-list button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 3px 8px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+}
+.xp-menu-list button:hover, .xp-menu-list button:focus-visible { background: var(--os-border); color: #fff; outline: none; }
+
 .notepad-text {
   flex: 1;
   overflow: auto;
@@ -473,6 +505,7 @@ body {
   border: 1px solid color-mix(in srgb, var(--os-border) 70%, black);
 }
 .browser-status { justify-content: space-between; }
+.browser-blank { padding: 16px; opacity: .6; }
 
 /* ---------- Page style (content/*.md with app 'browser') ----------
    Layouts: hero (big header picture, title on it), split (picture next to the title,

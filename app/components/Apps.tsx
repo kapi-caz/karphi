@@ -1,5 +1,5 @@
 'use client'
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Themes, type ThemeColors } from '../data/themes';
 import { pathOf, type DesktopFile } from '../data/files';
 import { FileIcon, FileLabel } from './Icons';
@@ -61,17 +61,65 @@ export function Explorer({ folder, items, onOpen }: {
     );
 }
 
+/** Menu bar whose "Datei" entry drops down a list of files the app can open. */
+function MenuBar({ items, files, onOpenFile }: {
+    items: string[];
+    files: DesktopFile[];
+    onOpenFile: (file: DesktopFile) => void;
+}) {
+    const [open, setOpen] = useState(false);
+    const ref = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (!open) return;
+        const onDown = (e: PointerEvent) => {
+            if (!ref.current?.contains(e.target as Node)) setOpen(false);
+        };
+        const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+        document.addEventListener('pointerdown', onDown);
+        document.addEventListener('keydown', onKey);
+        return () => {
+            document.removeEventListener('pointerdown', onDown);
+            document.removeEventListener('keydown', onKey);
+        };
+    }, [open]);
+    return (
+        <div className="xp-menubar" ref={ref}>
+            <div className="xp-menu">
+                <button className={`xp-menu-title ${open ? 'is-open' : ''}`} onClick={() => setOpen((o) => !o)}>
+                    Datei
+                </button>
+                {open && (
+                    <ul className="xp-menu-list" role="menu">
+                        {files.map((file) => (
+                            <li key={file.id}>
+                                <button role="menuitem" onClick={() => { setOpen(false); onOpenFile(file); }}>
+                                    <FileIcon kind={file.icon} image={file.image} size={16} />
+                                    <span>{file.name}</span>
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </div>
+            {items.map((m) => (
+                <span key={m}>{m}</span>
+            ))}
+        </div>
+    );
+}
+
 /** Browser window for .htm pages; the page itself is rendered at build time (see PageView). */
-export function Browser({ file, page }: { file: DesktopFile; page: ReactNode }) {
+export function Browser({ file, page, files, onOpenFile }: {
+    file: DesktopFile;
+    page: ReactNode;
+    files: DesktopFile[];
+    onOpenFile: (file: DesktopFile) => void;
+}) {
     const view = useRef<HTMLDivElement>(null);
     const toTop = () => view.current?.scrollTo({ top: 0, behavior: 'smooth' });
     return (
         <div className="flex flex-col h-full">
-            <div className="xp-menubar">
-                {['Datei', 'Bearbeiten', 'Ansicht', 'Favoriten', 'Extras', '?'].map((m) => (
-                    <span key={m}>{m}</span>
-                ))}
-            </div>
+            <MenuBar items={['Bearbeiten', 'Ansicht', 'Favoriten', 'Extras', '?']} files={files} onOpenFile={onOpenFile} />
             <div className="browser-toolbar">
                 <button className="browser-tool" disabled aria-label="Zurück"><span className="browser-arrow">◀</span> Zurück</button>
                 <button className="browser-tool" disabled aria-label="Vorwärts"><span className="browser-arrow">▶</span></button>
@@ -87,7 +135,7 @@ export function Browser({ file, page }: { file: DesktopFile; page: ReactNode }) 
                 <button className="browser-tool" onClick={toTop}><span className="browser-go">➜</span> Wechseln zu</button>
             </div>
             <div className="browser-view" ref={view}>
-                {page}
+                {page ?? <p className="browser-blank">Unter „Datei“ eine Seite öffnen.</p>}
             </div>
             <div className="xp-statusbar browser-status">
                 <span>Fertig</span>
@@ -115,17 +163,17 @@ function renderLine(line: string) {
     return parts.length ? parts : '\u00a0';
 }
 
-export function Notepad({ text }: { text: string }) {
+export function Notepad({ text, files, onOpenFile }: {
+    text: string;
+    files: DesktopFile[];
+    onOpenFile: (file: DesktopFile) => void;
+}) {
     const lines = text.split('\n');
     // Column count is based on what's shown, i.e. link labels without the Markdown syntax.
     const longest = Math.max(0, ...lines.map((l) => l.replace(LINK, '$1').length));
     return (
         <div className="flex flex-col h-full">
-            <div className="xp-menubar">
-                {['Datei', 'Bearbeiten', 'Format', 'Ansicht', '?'].map((m) => (
-                    <span key={m}>{m}</span>
-                ))}
-            </div>
+            <MenuBar items={['Bearbeiten', 'Format', 'Ansicht', '?']} files={files} onOpenFile={onOpenFile} />
             <div className="notepad-text" tabIndex={0}>
                 {lines.map((line, i) => (
                     <div key={i}>{renderLine(line)}</div>
